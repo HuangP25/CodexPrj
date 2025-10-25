@@ -14,9 +14,9 @@ import random
 class BitcoinPriceTracker:
     """比特幣價格追蹤器類別"""
 
-    def __init__(self, demo_mode=False):
+    def __init__(self, demo_mode=False, base_price=None):
         self.demo_mode = demo_mode
-        self.base_price = 67234.50  # 模擬基礎價格
+        self.base_price = base_price if base_price else 110000.00  # 模擬基礎價格（更新為11萬美金）
 
         # 使用多個 API 源以提高可靠性
         self.apis = [
@@ -254,7 +254,18 @@ def main():
     if demo_mode:
         sys.argv = [arg for arg in sys.argv if arg not in ['--demo', '-d']]
 
-    tracker = BitcoinPriceTracker(demo_mode=demo_mode)
+    # 檢查是否有自訂基礎價格
+    base_price = None
+    if '--price' in sys.argv:
+        try:
+            price_index = sys.argv.index('--price')
+            base_price = float(sys.argv[price_index + 1])
+            sys.argv = [arg for i, arg in enumerate(sys.argv) if i not in [price_index, price_index + 1]]
+        except (IndexError, ValueError):
+            print("❌ 錯誤: --price 參數需要一個數字")
+            sys.exit(1)
+
+    tracker = BitcoinPriceTracker(demo_mode=demo_mode, base_price=base_price)
 
     if demo_mode:
         print("🎭 演示模式已啟用（使用模擬數據）\n")
@@ -281,12 +292,14 @@ def main():
     python bitcoin_tracker.py --once             # 只查詢一次
     python bitcoin_tracker.py --interval 30      # 自訂更新間隔（秒）
     python bitcoin_tracker.py --demo             # 使用模擬數據（演示模式）
+    python bitcoin_tracker.py --demo --price 110000  # 使用自訂基礎價格
     python bitcoin_tracker.py --help             # 顯示幫助訊息
 
 選項:
     -o, --once              只查詢一次價格
     -i, --interval <秒數>   設定更新間隔（秒）
     -d, --demo              使用模擬數據（當 API 無法訪問時）
+    --price <價格>          設定演示模式的基礎價格（美元）
     -h, --help              顯示此幫助訊息
             """)
             sys.exit(0)
